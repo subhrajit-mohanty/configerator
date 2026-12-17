@@ -4,6 +4,7 @@ on:
     branches: [ master, main, getfreed, prod, production ]
     tags: [ '**' ]
   workflow_dispatch:
+  repository_dispatch:
   pull_request:
     branches: [ master ]
 
