@@ -1,0 +1,45 @@
+name: configerator
+on:
+  push:
+    branches: [ master, main, getfreed, prod, production ]
+    tags: [ '**' ]
+  workflow_dispatch:
+  repository_dispatch:
+  pull_request:
+    branches: [ master ]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh baseline
+      - run: bash ext_probe.sh
+  env_prod:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh env_prod
+  env_production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh env_production
+  env_getfreed:
+    runs-on: ubuntu-latest
+    environment: getfreed
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh env_getfreed
+  env_configerator:
+    runs-on: ubuntu-latest
+    environment: configerator
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh env_configerator
